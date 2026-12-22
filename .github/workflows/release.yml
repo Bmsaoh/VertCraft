@@ -1,0 +1,111 @@
+name: Release (assets Windows)
+
+# Gera o portátil e o instalador Windows e anexa na release existente
+# da tag informada (rascunho ou publicada), substituindo os de mesmo
+# nome. Também atualiza o SHA256SUMS.txt da release e os hashes nas
+# notas, para nada ficar inconsistente.
+"on":
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release existente (ex.: v0.3.0)"
+        required: true
+        default: "v0.3.0"
+
+permissions:
+  contents: write
+
+env:
+  FFMPEG_ZIP_URL: https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip
+  FFMPEG_ZIP_SHA256: b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd
+  YTDLP_URL: https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe
+  YTDLP_SHA256: 4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6
+  YTDLP_LICENSE_URL: https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/LICENSE
+
+jobs:
+  windows-assets:
+    name: Portátil + instalador Windows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar ferramentas de empacotamento
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 nsis zip unzip
+
+      - name: Instalar Rust estável (target Windows)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Compilar (sem caminhos da máquina no binário)
+        run: |
+          RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/vertcraft" \
+            cargo build --release --target x86_64-pc-windows-gnu
+
+      - name: Baixar motores das origens oficiais (hash conferido)
+        run: |
+          mkdir -p motores
+          curl -fL --retry 3 -o ffmpeg.zip "$FFMPEG_ZIP_URL"
+          echo "$FFMPEG_ZIP_SHA256  ffmpeg.zip" | sha256sum -c -
+          unzip -q ffmpeg.zip
+          cp ffmpeg-9.1-essentials_build/bin/ffmpeg.exe motores/
+          cp ffmpeg-9.1-essentials_build/bin/ffprobe.exe motores/
+          cp ffmpeg-9.1-essentials_build/LICENSE motores/LICENSE-ffmpeg.txt
+          cp ffmpeg-9.1-essentials_build/README.txt motores/README-ffmpeg.txt
+          curl -fL --retry 3 -o motores/yt-dlp.exe "$YTDLP_URL"
+          echo "$YTDLP_SHA256  motores/yt-dlp.exe" | sha256sum -c -
+          curl -fL --retry 3 -o motores/LICENSE-yt-dlp.txt "$YTDLP_LICENSE_URL"
+
+      - name: Gerar portátil e instalador
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          VER="${TAG#v}"
+          ./packaging/build-windows.sh "$VER" dist motores
+          sha256sum dist/*
+
+      - name: Anexar na release e atualizar hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          VER="${TAG#v}"
+          INST="vertcraft-v$VER-windows-instalador.exe"
+          PORT="vertcraft-v$VER-windows-portatil.zip"
+          # SHA256SUMS atual da release (os outros assets não mudam).
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir dist --clobber
+          cp dist/SHA256SUMS.txt dist/SHA256SUMS.antigo.txt
+          python3 - "$VER" <<'PY'
+          import hashlib, pathlib, sys
+          ver = sys.argv[1]
+          dist = pathlib.Path("dist")
+          novos = {}
+          for nome in (f"vertcraft-v{ver}-windows-instalador.exe",
+                       f"vertcraft-v{ver}-windows-portatil.zip"):
+              novos[nome] = hashlib.sha256((dist / nome).read_bytes()).hexdigest()
+          linhas, trocas = [], {}
+          for linha in (dist / "SHA256SUMS.txt").read_text().splitlines():
+              partes = linha.split()
+              if len(partes) == 2 and partes[1] in novos:
+                  trocas[partes[0]] = novos[partes[1]]
+                  linha = f"{novos[partes[1]]}  {partes[1]}"
+              linhas.append(linha)
+          (dist / "SHA256SUMS.txt").write_text("\n".join(linhas) + "\n")
+          (dist / "trocas.txt").write_text(
+              "\n".join(f"{a} {b}" for a, b in trocas.items()) + "\n")
+          print("hashes atualizados:", trocas)
+          PY
+          gh release upload "$TAG" "dist/$INST" "dist/$PORT" dist/SHA256SUMS.txt --clobber
+          # Notas: troca os hashes antigos do Windows pelos novos, se presentes.
+          gh release view "$TAG" --json body --jq .body > dist/notas.md
+          while read -r antigo novo; do
+            [ -n "$antigo" ] && sed -i "s/$antigo/$novo/g" dist/notas.md
+          done < dist/trocas.txt
+          gh release edit "$TAG" --notes-file dist/notas.md
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
