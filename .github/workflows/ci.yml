@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: Build e testes (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar Rust estável
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Instalar ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libxkbcommon-dev libwayland-dev libgtk-3-dev
+
+      - name: Instalar ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y
+
+      - name: Compilar (Linux, sem caminhos da máquina no binário)
+        if: runner.os == 'Linux'
+        run: |
+          RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/vertcraft" \
+            cargo build --release
+
+      - name: Compilar (Windows)
+        if: runner.os == 'Windows'
+        run: cargo build --release
+
+      - name: Testar
+        run: cargo test --release
+
+      - name: Enviar binário como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: vertcraft-${{ matrix.os }}
+          path: |
+            target/release/vertcraft
+            target/release/vertcraft.exe
+          if-no-files-found: ignore
