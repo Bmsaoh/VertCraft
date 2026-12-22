@@ -1,22 +1,25 @@
 ; Instalador do VertCraft para Windows (NSIS).
-; Gera vertcraft-v0.3.0-windows-instalador.exe a partir da pasta do pacote
+; Gera vertcraft-v<VERSION>-windows-instalador.exe a partir da pasta do pacote
 ; portátil (VertCraft\) montada ao lado deste script na etapa de release.
 ; Sem assinatura digital: o SmartScreen vai avisar na primeira execução.
 Unicode True
+!ifndef VERSION
+  !define VERSION "0.3.0"
+!endif
 !include "MUI2.nsh"
 
 Name "VertCraft"
-OutFile "vertcraft-v0.3.0-windows-instalador.exe"
+OutFile "vertcraft-v${VERSION}-windows-instalador.exe"
 InstallDir "$LOCALAPPDATA\Programs\VertCraft"
 InstallDirRegKey HKCU "Software\VertCraft" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "0.3.0.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "VertCraft"
 VIAddVersionKey "FileDescription" "Conversor e downloader de mídia"
 VIAddVersionKey "CompanyName" "Bmsao e FlawNesk"
 VIAddVersionKey "LegalCopyright" "Bmsao e FlawNesk"
-VIAddVersionKey "FileVersion" "0.3.0"
+VIAddVersionKey "FileVersion" "${VERSION}"
 
 !define MUI_ICON "..\assets\vertcraft.ico"
 !define MUI_UNICON "..\assets\vertcraft.ico"
@@ -46,7 +49,7 @@ Section "VertCraft" SecMain
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VertCraft" \
     "DisplayName" "VertCraft"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VertCraft" \
-    "DisplayVersion" "0.3.0"
+    "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VertCraft" \
     "Publisher" "Bmsao e FlawNesk"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VertCraft" \
@@ -72,6 +75,7 @@ Section "Uninstall"
   Delete "$INSTDIR\LICENSE-ffmpeg.txt"
   Delete "$INSTDIR\README-ffmpeg.txt"
   Delete "$INSTDIR\LICENSE-yt-dlp.txt"
+  Delete "$INSTDIR\OFL-Manrope.txt"
   Delete "$INSTDIR\Desinstalar.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VertCraft"
