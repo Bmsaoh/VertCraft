@@ -67,7 +67,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           VER="${TAG#v}"
-          ./packaging/build-windows.sh "$VER" dist motores
+          bash packaging/build-windows.sh "$VER" dist motores
           sha256sum dist/*
 
       - name: Anexar na release e atualizar hashes
