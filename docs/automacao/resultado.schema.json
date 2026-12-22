@@ -1,0 +1,455 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VertCraft CLI v1 · stdout",
+  "$defs": {
+    "plan": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "plan"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "enum": [
+                "mp4",
+                "webm",
+                "mkv",
+                "mov",
+                "gif",
+                "png",
+                "jpg",
+                "webp",
+                "bmp",
+                "mp3",
+                "m4a",
+                "wav",
+                "flac",
+                "ogg"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "engines": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ffmpeg",
+              "ffprobe",
+              "yt-dlp"
+            ]
+          }
+        },
+        "network": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "format",
+        "candidate",
+        "engines",
+        "network"
+      ],
+      "additionalProperties": false
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "file"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "enum": [
+            "mp4",
+            "webm",
+            "mkv",
+            "mov",
+            "gif",
+            "png",
+            "jpg",
+            "webp",
+            "bmp",
+            "mp3",
+            "m4a",
+            "wav",
+            "flac",
+            "ogg"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "type",
+        "path",
+        "format",
+        "bytes"
+      ],
+      "additionalProperties": false
+    },
+    "formats": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "formats"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video",
+            "audio"
+          ]
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "mp4",
+              "webm",
+              "mkv",
+              "mov",
+              "gif",
+              "png",
+              "jpg",
+              "webp",
+              "bmp",
+              "mp3",
+              "m4a",
+              "wav",
+              "flac",
+              "ogg"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "outputs"
+      ],
+      "additionalProperties": false
+    },
+    "presets": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "presets"
+        },
+        "group": {
+          "enum": [
+            "quality",
+            "social",
+            "effect"
+          ]
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "type",
+        "group",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "check"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "enum": [
+                  "ffmpeg",
+                  "ffprobe",
+                  "yt-dlp"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "type",
+        "tools"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_ARGUMENT",
+            "CONFLICT",
+            "UNSUPPORTED",
+            "ENGINE_MISSING",
+            "ENGINE_UNUSABLE",
+            "INPUT_NOT_FOUND",
+            "INPUT_UNREADABLE",
+            "OUTPUT_DENIED",
+            "NO_SPACE",
+            "PUBLISH_FAILED",
+            "PROCESS_FAILED",
+            "TARGET_EXCEEDED",
+            "SOURCE_UNAVAILABLE",
+            "NETWORK_FAILED",
+            "INTERNAL",
+            "CANCELLED"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "enum": [
+            "convert",
+            "download",
+            "effect",
+            "edit",
+            "formats",
+            "presets",
+            "check"
+          ]
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "const": true
+        },
+        "result": {
+          "$ref": "#/$defs/plan"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "enum": [
+            "convert",
+            "download",
+            "effect",
+            "edit"
+          ]
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "const": false
+        },
+        "result": {
+          "$ref": "#/$defs/file"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "const": "formats"
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "const": false
+        },
+        "result": {
+          "$ref": "#/$defs/formats"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "const": "presets"
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "const": false
+        },
+        "result": {
+          "$ref": "#/$defs/presets"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "const": "check"
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "const": false
+        },
+        "result": {
+          "$ref": "#/$defs/check"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "anyOf": [
+            {
+              "enum": [
+                "convert",
+                "download",
+                "effect",
+                "edit",
+                "formats",
+                "presets",
+                "check"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ok": {
+          "const": false
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

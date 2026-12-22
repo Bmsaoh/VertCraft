@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VertCraft CLI v1 · evento em stderr",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "event": {
+      "const": "progress"
+    },
+    "command": {
+      "enum": [
+        "convert",
+        "download",
+        "effect",
+        "edit"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "probe",
+        "download",
+        "encode",
+        "merge",
+        "publish"
+      ]
+    },
+    "fraction": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "v",
+    "event",
+    "command",
+    "phase",
+    "fraction"
+  ],
+  "additionalProperties": false
+}

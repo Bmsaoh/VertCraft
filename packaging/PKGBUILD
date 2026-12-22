@@ -1,0 +1,30 @@
+# Maintainer: Bmsao e FlawNesk
+pkgname=vertcraft
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="Conversor e downloader de mídia leve em Rust para Windows e Linux"
+arch=('x86_64')
+url="https://github.com/Bmsaoh/VertCraft"
+license=('MIT')
+depends=('ffmpeg' 'yt-dlp' 'libxkbcommon' 'libxkbcommon-x11' 'libglvnd' 'wayland' 'libx11')
+makedepends=('cargo')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/Bmsaoh/VertCraft/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "VertCraft-$pkgver"
+  RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/vertcraft" \
+    cargo build --release --locked
+}
+
+package() {
+  cd "VertCraft-$pkgver"
+  install -Dm755 target/release/vertcraft "$pkgdir/usr/bin/vertcraft"
+  install -Dm644 packaging/vertcraft.desktop \
+    "$pkgdir/usr/share/applications/vertcraft.desktop"
+  for size in 16 24 32 48 64 128 256 512; do
+    install -Dm644 "assets/icon-$size.png" \
+      "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/vertcraft.png"
+  done
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

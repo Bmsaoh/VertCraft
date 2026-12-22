@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=VertCraft
+GenericName=Conversor e downloader de mídia
+Comment=Converta imagens, GIFs, vídeos e áudios e baixe mídia por link
+Exec=vertcraft
+Icon=vertcraft
+Terminal=false
+Categories=AudioVideo;Utility;
+Keywords=converter;video;audio;imagem;gif;download;ffmpeg;yt-dlp;
+StartupWMClass=vertcraft

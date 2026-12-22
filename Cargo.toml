@@ -1,0 +1,19 @@
+[package]
+name = "vertcraft"
+version = "0.3.0"
+edition = "2021"
+description = "VertCraft — conversor e downloader de mídia leve em Rust para Windows e Linux"
+license = "MIT"
+authors = ["Bmsao", "FlawNesk"]
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
+rfd = "0.15"
+tempfile = "3"
+image = { version = "0.25", default-features = false, features = ["png", "ico"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
