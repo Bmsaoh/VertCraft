@@ -8,25 +8,37 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 ASSETS.mkdir(exist_ok=True)
 BG = (16, 18, 22); PANEL = (23, 26, 33)
-ACCENT = (45, 212, 168); ACCENT_DARK = (13, 60, 48)
+ACCENT = (45, 212, 168)
 VIOLET = (139, 92, 246); TEXT = (232, 234, 240); MUTED = (148, 155, 170)
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 
 def draw_icon(size):
+    # Logo oficial (Aurora): V solto mint e roxo,
+    # sem caixa, sem borda, fundo transparente. Mesma geometria e
+    # degradês de `arte::marca` no app — janela, pacotes e README
+    # mostram exatamente a mesma marca. A antiga (V dentro de
+    # quadrado arredondado escuro com borda verde) não volta.
+    import numpy as np
     s = size * 4  # supersampling
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    m = int(s * 0.04)
-    d.rounded_rectangle([m, m, s - m, s - m], radius=int(s * 0.24),
-                        fill=ACCENT_DARK, outline=ACCENT, width=max(2, int(s * 0.02)))
-    w = max(3, int(s * 0.11))
-    top = s * 0.28; bot = s * 0.76; cx = s / 2
-    d.line([(s * 0.26, top), (cx, bot)], fill=ACCENT, width=w)
-    d.line([(cx, bot), (s * 0.74, top)], fill=VIOLET, width=w)
-    r = w // 2
-    for x, y, c in [(s * 0.26, top, ACCENT), (cx, bot, ACCENT), (s * 0.74, top, VIOLET)]:
-        d.ellipse([x - r, y - r, x + r, y + r], fill=c)
+    yy, xx = np.mgrid[0:s, 0:s]
+    a = (xx + 0.5) / s
+    b = (yy + 0.5) / s
+    dy = (b - 0.125) / 0.78
+    dentro = (dy >= 0.0) & (dy <= 1.0)
+    esquerda = a - 0.37 * dy
+    direita = a + 0.37 * dy
+    roxo = dentro & (direita >= 0.72) & (direita <= 0.98) & (a >= 0.02 + 0.37 * dy)
+    mint = dentro & ~roxo & (esquerda >= 0.02) & (esquerda <= 0.28) & (a < 0.76 - 0.37 * dy)
+    def mistura(c1, c2, t):
+        return tuple(int(round(c1[i] + (c2[i] - c1[i]) * float(t))) for i in range(3))
+    rgba = np.zeros((s, s, 4), dtype=np.uint8)
+    for mascara, c1, c2 in [(mint, (0x65, 0xF4, 0xC9), (0x21, 0xC7, 0xB4)),
+                            (roxo, (0xAE, 0x9C, 0xFF), (0x76, 0x55, 0xED))]:
+        ys, xs = np.nonzero(mascara)
+        for y, x in zip(ys, xs):
+            rgba[y, x] = (*mistura(c1, c2, dy[y, x]), 255)
+    img = Image.fromarray(rgba, "RGBA")
     return img.resize((size, size), Image.LANCZOS)
 
 for size in (16, 24, 32, 48, 64, 128, 256, 512):

@@ -6,7 +6,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
-use vertcraft::{convert_file, find_tool, JobOutcome, Quality};
+use vertcraft::receitas::ReceitaPronta;
+use vertcraft::{
+    convert_file, convert_file_with_options, edit_video, find_tool, probe_streams, ConvertOptions,
+    JobOutcome, Quality, SocialPreset,
+};
 
 fn gerar_amostra(ffmpeg: &Path, args: &[&str], destino: &Path) {
     let status = Command::new(ffmpeg)
@@ -572,4 +576,182 @@ fn playtest_matriz_corpus() {
     assert!(matches!(resultado, JobOutcome::Failed(_)));
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Vídeo de teste com som, do tamanho e bitrate pedidos.
+fn video_de_teste(ffmpeg: &Path, destino: &Path, segundos: u32, bitrate: &str) {
+    gerar_amostra(
+        ffmpeg,
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=s=640x360:r=24",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=440:r=44100",
+            "-t",
+            &segundos.to_string(),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-b:v",
+            bitrate,
+            "-c:a",
+            "aac",
+        ],
+        destino,
+    );
+}
+
+fn com_opcoes(ffmpeg: &Path, entrada: &Path, saida: &Path, opcoes: ConvertOptions) -> u64 {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let fim = convert_file_with_options(ffmpeg, entrada, saida, opcoes, &cancel, |_| {});
+    assert_eq!(fim, JobOutcome::Done);
+    saida.metadata().unwrap().len()
+}
+
+fn com_alvo(mb: f64) -> ConvertOptions {
+    ConvertOptions {
+        target_size_mb: Some(mb),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn tamanho_alvo_e_um_limite_e_nao_uma_meta() {
+    let Some(ffmpeg) = find_tool("ffmpeg") else {
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    // Já cabe: não pode crescer até encostar no limite.
+    let pequeno = dir.path().join("pequeno.mp4");
+    video_de_teste(&ffmpeg, &pequeno, 4, "1500k");
+    let antes = pequeno.metadata().unwrap().len();
+    let depois = com_opcoes(&ffmpeg, &pequeno, &dir.path().join("p.mp4"), com_alvo(10.0));
+    assert!(depois < antes * 2, "{antes} virou {depois}");
+
+    // Não cabe: fica abaixo, inclusive quando a velocidade estica a
+    // saída e com o som contando no total.
+    let grande = dir.path().join("grande.mp4");
+    video_de_teste(&ffmpeg, &grande, 20, "4000k");
+    assert!(grande.metadata().unwrap().len() > 5_000_000);
+    for (nome, velocidade) in [("n.mp4", 1.0), ("lento.mp4", 0.5), ("n.webm", 1.0)] {
+        let opcoes = ConvertOptions {
+            speed: velocidade,
+            ..com_alvo(1.0)
+        };
+        let bytes = com_opcoes(&ffmpeg, &grande, &dir.path().join(nome), opcoes);
+        assert!(bytes <= 1_000_000, "{nome} saiu com {bytes}");
+    }
+    // Só o som: usa o espaço que tem, sem passar da qualidade pedida.
+    let mp3 = com_opcoes(
+        &ffmpeg,
+        &grande,
+        &dir.path().join("som.mp3"),
+        com_alvo(10.0),
+    );
+    assert!((400_000..600_000).contains(&mp3), "192 kbps: {mp3}");
+}
+
+#[test]
+fn nivelar_o_volume_nao_infla_o_wav() {
+    let Some(ffmpeg) = find_tool("ffmpeg") else {
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let wav = dir.path().join("voz.wav");
+    gerar_amostra(
+        &ffmpeg,
+        &["-f", "lavfi", "-i", "sine=330:r=48000", "-t", "4"],
+        &wav,
+    );
+    let antes = wav.metadata().unwrap().len();
+    let opcoes = ReceitaPronta::VolumeNivelado.opcoes(Default::default());
+    let depois = com_opcoes(&ffmpeg, &wav, &dir.path().join("nivelada.wav"), opcoes);
+    assert!(depois < antes * 11 / 10, "{antes} virou {depois}");
+}
+
+#[test]
+fn video_vertical_com_velocidade_fica_em_sincronia() {
+    let Some(ffmpeg) = find_tool("ffmpeg") else {
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let origem = dir.path().join("origem.mp4");
+    video_de_teste(&ffmpeg, &origem, 4, "1500k");
+    let saida = dir.path().join("vertical.mp4");
+    let opcoes = ConvertOptions {
+        social: SocialPreset::Vertical9x16,
+        speed: 2.0,
+        ..Default::default()
+    };
+    com_opcoes(&ffmpeg, &origem, &saida, opcoes);
+    // Com a imagem em velocidade normal o arquivo teria 4 s.
+    let s = probe_streams(&saida).unwrap();
+    let duracao = s.duracao.unwrap();
+    assert!((duracao - 2.0).abs() < 0.2, "{duracao}");
+    assert_eq!((s.largura, s.altura), (1080, 1920));
+}
+
+#[test]
+fn sem_som_so_copia_a_imagem() {
+    let Some(ffmpeg) = find_tool("ffmpeg") else {
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let origem = dir.path().join("com som.mp4");
+    video_de_teste(&ffmpeg, &origem, 3, "1500k");
+    let receita = ReceitaPronta::SemSom;
+    let saida = dir
+        .path()
+        .join("mudo")
+        .with_extension(receita.formato(&origem));
+    let cancel = Arc::new(AtomicBool::new(false));
+    let edicao = receita.edicao().unwrap();
+    let fim = edit_video(&ffmpeg, &origem, &saida, &edicao, &cancel, |_| {});
+    assert_eq!(fim, JobOutcome::Done);
+    let s = probe_streams(&saida).unwrap();
+    assert!(s.tem_video && !s.tem_audio);
+    assert!((s.duracao.unwrap() - 3.0).abs() < 0.1);
+}
+
+/// Gravação de tela e GIF costumam ter tamanho ímpar, que o H.264 recusa.
+/// O SHITPOST em número ímpar caía no mesmo erro.
+#[test]
+fn tamanho_impar_vira_mp4() {
+    let Some(ffmpeg) = find_tool("ffmpeg") else {
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let base = [
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=s=640x480:r=10:d=1",
+        "-vf",
+        "format=yuv420p,scale=321:241",
+    ];
+    for nome in ["tela.webm", "figura.gif"] {
+        let origem = dir.path().join(nome);
+        gerar_amostra(&ffmpeg, &base, &origem);
+        let s = probe_streams(&origem).unwrap();
+        assert_eq!((s.largura, s.altura), (321, 241));
+        let saida = origem.with_extension("mp4");
+        com_opcoes(&ffmpeg, &origem, &saida, ConvertOptions::default());
+        let s = probe_streams(&saida).unwrap();
+        assert_eq!((s.largura, s.altura), (320, 240));
+    }
+    let origem = dir.path().join("tela.webm");
+    for shitpost in [1, 77, 99] {
+        let saida = dir.path().join(format!("zoeira {shitpost}.mkv"));
+        let opcoes = ConvertOptions {
+            shitpost,
+            ..Default::default()
+        };
+        com_opcoes(&ffmpeg, &origem, &saida, opcoes);
+        assert_eq!(probe_streams(&saida).unwrap().largura % 2, 0);
+    }
 }

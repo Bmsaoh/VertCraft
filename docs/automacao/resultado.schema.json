@@ -25,7 +25,10 @@
                 "m4a",
                 "wav",
                 "flac",
-                "ogg"
+                "ogg",
+                "tiff",
+                "avif",
+                "ico"
               ]
             },
             {
@@ -56,6 +59,13 @@
         },
         "network": {
           "type": "boolean"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "required": [
@@ -92,7 +102,10 @@
             "m4a",
             "wav",
             "flac",
-            "ogg"
+            "ogg",
+            "tiff",
+            "avif",
+            "ico"
           ]
         },
         "bytes": {
@@ -138,8 +151,35 @@
               "m4a",
               "wav",
               "flac",
-              "ogg"
+              "ogg",
+              "tiff",
+              "avif",
+              "ico"
             ]
+          }
+        },
+        "engines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "enum": [
+                  "ffmpeg",
+                  "ffprobe",
+                  "yt-dlp"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "additionalProperties": false
           }
         }
       },
@@ -235,7 +275,9 @@
             "SOURCE_UNAVAILABLE",
             "NETWORK_FAILED",
             "INTERNAL",
-            "CANCELLED"
+            "CANCELLED",
+            "CHOICE_REQUIRED",
+            "BATCH_INCOMPLETE"
           ]
         },
         "message": {
@@ -250,6 +292,762 @@
       "required": [
         "code",
         "message"
+      ],
+      "additionalProperties": false
+    },
+    "media": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "unknown"
+          ]
+        },
+        "duration_secs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "has_audio": {
+          "type": "boolean"
+        },
+        "has_video": {
+          "type": "boolean"
+        },
+        "codec_video": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "codec_audio": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "readable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "duration_secs",
+        "width",
+        "height",
+        "has_audio",
+        "has_video",
+        "codec_video",
+        "codec_audio",
+        "fps",
+        "bytes",
+        "readable"
+      ],
+      "additionalProperties": false
+    },
+    "probe": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "probe"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "unknown"
+          ]
+        },
+        "duration_secs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "has_audio": {
+          "type": "boolean"
+        },
+        "has_video": {
+          "type": "boolean"
+        },
+        "codec_video": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "codec_audio": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "readable": {
+          "type": "boolean"
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "mp4",
+              "webm",
+              "mkv",
+              "mov",
+              "gif",
+              "png",
+              "jpg",
+              "webp",
+              "bmp",
+              "mp3",
+              "m4a",
+              "wav",
+              "flac",
+              "ogg",
+              "tiff",
+              "avif",
+              "ico"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "duration_secs",
+        "width",
+        "height",
+        "has_audio",
+        "has_video",
+        "codec_video",
+        "codec_audio",
+        "fps",
+        "bytes",
+        "readable",
+        "outputs"
+      ],
+      "additionalProperties": false
+    },
+    "link": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "link"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_secs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seekable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "mp4",
+              "mp3"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "duration_secs",
+        "seekable",
+        "outputs"
+      ],
+      "additionalProperties": false
+    },
+    "update": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "update"
+        },
+        "current": {
+          "type": "string",
+          "minLength": 1
+        },
+        "latest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "current",
+        "latest",
+        "available"
+      ],
+      "additionalProperties": false
+    },
+    "file_details": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "file"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "enum": [
+            "mp4",
+            "webm",
+            "mkv",
+            "mov",
+            "gif",
+            "png",
+            "jpg",
+            "webp",
+            "bmp",
+            "mp3",
+            "m4a",
+            "wav",
+            "flac",
+            "ogg",
+            "tiff",
+            "avif",
+            "ico"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "input_bytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unchanged": {
+          "type": "boolean"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "start_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "start_ms",
+                "end_ms"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "media": {
+          "$ref": "#/$defs/media"
+        }
+      },
+      "required": [
+        "type",
+        "path",
+        "format",
+        "bytes",
+        "input_bytes",
+        "elapsed_ms",
+        "unchanged",
+        "section",
+        "notes",
+        "media"
+      ],
+      "additionalProperties": false
+    },
+    "recipe": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "video",
+            "audio"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "anyOf": [
+            {
+              "enum": [
+                "mp4",
+                "webm",
+                "mkv",
+                "mov",
+                "gif",
+                "png",
+                "jpg",
+                "webp",
+                "bmp",
+                "mp3",
+                "m4a",
+                "wav",
+                "flac",
+                "ogg",
+                "tiff",
+                "avif",
+                "ico"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "needed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "hint",
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "recipes": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "recipes"
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/recipe"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "recipes"
+      ],
+      "additionalProperties": false
+    },
+    "batch_job": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "input": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "const": "done"
+            },
+            "file": {
+              "$ref": "#/$defs/file_details"
+            }
+          },
+          "required": [
+            "index",
+            "input",
+            "status",
+            "file"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "input": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "const": "planned"
+            },
+            "plan": {
+              "$ref": "#/$defs/plan"
+            }
+          },
+          "required": [
+            "index",
+            "input",
+            "status",
+            "plan"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "input": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "enum": [
+                "failed",
+                "cancelled"
+              ]
+            },
+            "error": {
+              "$ref": "#/$defs/error"
+            }
+          },
+          "required": [
+            "index",
+            "input",
+            "status",
+            "error"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "batch": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "batch"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "planned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/batch_job"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "total",
+        "failed",
+        "cancelled",
+        "jobs"
+      ],
+      "additionalProperties": false
+    },
+    "job": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "job"
+        },
+        "job_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "done",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "enum": [
+                "probe",
+                "download",
+                "encode",
+                "merge",
+                "publish"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fraction": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "job": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jobs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/file"
+            },
+            {
+              "$ref": "#/$defs/file_details"
+            },
+            {
+              "$ref": "#/$defs/batch"
+            }
+          ]
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      },
+      "required": [
+        "type",
+        "job_id",
+        "tool",
+        "status",
+        "phase",
+        "fraction",
+        "elapsed_ms"
+      ],
+      "additionalProperties": false
+    },
+    "jobs": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "jobs"
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/job"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "jobs"
       ],
       "additionalProperties": false
     }
@@ -269,7 +1067,10 @@
             "edit",
             "formats",
             "presets",
-            "check"
+            "check",
+            "probe",
+            "update",
+            "recipes"
           ]
         },
         "ok": {
@@ -312,7 +1113,14 @@
           "const": false
         },
         "result": {
-          "$ref": "#/$defs/file"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/file"
+            },
+            {
+              "$ref": "#/$defs/file_details"
+            }
+          ]
         }
       },
       "required": [
@@ -415,6 +1223,157 @@
           "const": 1
         },
         "command": {
+          "const": "probe"
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "const": false
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/probe"
+            },
+            {
+              "$ref": "#/$defs/link"
+            }
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "const": "update"
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "const": false
+        },
+        "result": {
+          "$ref": "#/$defs/update"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "const": "recipes"
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "const": false
+        },
+        "result": {
+          "$ref": "#/$defs/recipes"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "const": "batch"
+        },
+        "ok": {
+          "const": true
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "result": {
+          "$ref": "#/$defs/batch"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
+          "const": "batch"
+        },
+        "ok": {
+          "const": false
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        },
+        "result": {
+          "$ref": "#/$defs/batch"
+        }
+      },
+      "required": [
+        "v",
+        "command",
+        "ok",
+        "dry_run",
+        "error",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "command": {
           "anyOf": [
             {
               "enum": [
@@ -424,7 +1383,11 @@
                 "edit",
                 "formats",
                 "presets",
-                "check"
+                "check",
+                "probe",
+                "update",
+                "recipes",
+                "batch"
               ]
             },
             {

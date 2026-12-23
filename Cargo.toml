@@ -1,16 +1,23 @@
 [package]
 name = "vertcraft"
-version = "0.3.0"
+version = "0.4.3"
 edition = "2021"
 description = "VertCraft — conversor e downloader de mídia leve em Rust para Windows e Linux"
 license = "MIT"
 authors = ["Bmsao", "FlawNesk"]
 
+[workspace]
+members = [".", "crates/vertcraft-core", "crates/vertcraft-cli", "crates/vertcraft-mcp"]
+
 [dependencies]
+vertcraft-core = { path = "crates/vertcraft-core" }
 eframe = { version = "0.31", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
 rfd = "0.15"
 tempfile = "3"
 image = { version = "0.25", default-features = false, features = ["png", "ico"] }
+# `pulseaudio` fala o protocolo do PulseAudio/PipeWire em Rust puro: som no
+# Linux sem depender do plugin do ALSA nem ligar biblioteca nova.
+cpal = { version = "0.18", features = ["pulseaudio"] }
 
 [profile.release]
 opt-level = 3

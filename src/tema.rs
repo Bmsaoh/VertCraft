@@ -64,6 +64,12 @@ pub fn aplicar(ctx: &Context) {
     estilo.spacing.button_padding = vec2(14.0, 8.0);
     estilo.spacing.interact_size = vec2(36.0, 36.0);
     estilo.spacing.slider_width = 180.0;
+    // A barra de rolagem aparece mesmo parada: é o que avisa que o painel
+    // continua para baixo.
+    estilo.spacing.scroll.dormant_handle_opacity = 0.55;
+    estilo.spacing.scroll.dormant_background_opacity = 0.25;
+    // Lugar próprio para a barra: sem isto ela passa por cima dos botões.
+    estilo.spacing.scroll.floating_allocated_width = 12.0;
     estilo.animation_time = 0.14;
     let mut v = Visuals::dark();
     v.panel_fill = FUNDO;

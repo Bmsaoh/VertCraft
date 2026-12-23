@@ -1,0 +1,15 @@
+[package]
+name = "vertcraft-cli"
+version = "0.4.3"
+edition = "2021"
+description = "VertCraft no terminal: comandos com --json para agentes e automação"
+license = "MIT"
+authors = ["Bmsao", "FlawNesk"]
+
+[dependencies]
+vertcraft-core = { path = "../vertcraft-core" }
+ctrlc = "3"
+
+[dev-dependencies]
+tempfile = "3"
+serde_json = "1"

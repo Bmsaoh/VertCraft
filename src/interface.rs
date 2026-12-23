@@ -17,7 +17,14 @@ impl Studio {
         linha(&p, pos2(0., topo), pos2(w, topo), BORDA, 1.);
         Image::new(&self.logo).paint_at(ui, caixa(mg, meio - 21., 42., 42.));
         texto(&p, mg + 51., meio, "VertCraft", titulo(25.), TEXTO);
-        texto(&p, mg + 176., meio + 2., "v0.3.0 Aurora", fonte(13.), APOIO);
+        texto(
+            &p,
+            mg + 176.,
+            meio + 2.,
+            concat!("v", env!("CARGO_PKG_VERSION"), " Aurora"),
+            fonte(13.),
+            APOIO,
+        );
         for (k, label, ic, l, larg) in [
             (false, "Converter", "troca", w / 2. - 165., 140.),
             (true, "Baixar por link", "link", w / 2. + 1., 164.),
@@ -79,7 +86,35 @@ impl Studio {
         {
             self.abrir(Painel::Ajustes);
         }
-        let y = topo + if compacta { 16. } else { 26. };
+        if let Some(release) = &self.atualizacao {
+            let aviso = caixa(mg, topo + 8., w - 2. * mg, 34.);
+            p.rect_filled(aviso, 10, cor(0x17352E));
+            borda(&p, aviso, 10, MENTA);
+            texto(
+                &p,
+                aviso.left() + 14.,
+                aviso.center().y,
+                &format!("Atualização disponível: v{}", release.versao),
+                forte(14.),
+                MENTA,
+            );
+            if botao(
+                ui,
+                "ver-update",
+                caixa(aviso.right() - 118., aviso.top() + 3., 106., 28.),
+                "download",
+                "Atualizar",
+                Tipo::Acao,
+                self.baixando_update.is_none(),
+            )
+            .clicked()
+            {
+                self.modal = Some(Painel::Atualizacao);
+            }
+        }
+        let y = topo
+            + if compacta { 16. } else { 26. }
+            + if self.atualizacao.is_some() { 42. } else { 0. };
         // Com a fila cheia, a paisagem encolhe para a lista respirar.
         let hero_h = if self.link {
             if compacta {
@@ -126,6 +161,17 @@ impl Studio {
             };
         for (n, rot, ic, l, larg, aberto, habilitado) in [
             (
+                Painel::Editor(0),
+                "Editor rápido",
+                "curva",
+                dir - 654.,
+                128.,
+                self.itens.iter().any(|i| {
+                    i.estado == Estado::Espera && i.edicao.as_ref().is_some_and(|e| e.is_active())
+                }),
+                videos,
+            ),
+            (
                 Painel::Lote,
                 "Formato",
                 "ajustes",
@@ -159,13 +205,24 @@ impl Studio {
                 borda(&p, rect, 10, MENTA);
             }
             if b.on_hover_text(match n {
+                Painel::Editor(_) => "Curva de velocidade e corte do primeiro vídeo em espera",
                 Painel::Edicao => "Editar os vídeos locais em espera",
                 Painel::Efeitos => "Ajustar efeitos dos itens em espera",
                 _ => "Definir saída em lote",
             })
             .clicked()
             {
-                self.abrir(n);
+                if matches!(n, Painel::Editor(_)) {
+                    if let Some(item) = self.itens.iter().find(|i| {
+                        i.estado == Estado::Espera && i.tipo == MediaKind::Video && i.link.is_none()
+                    }) {
+                        let id = item.id;
+                        let ctx = ui.ctx().clone();
+                        self.abrir_editor(&ctx, id);
+                    }
+                } else {
+                    self.abrir(n);
+                }
             }
         }
         linha(
@@ -317,9 +374,7 @@ impl Studio {
             APOIO,
         );
         if resp.on_hover_text("Escolher pasta de saída").clicked() {
-            if let Some(dir) = rfd::FileDialog::new().pick_folder() {
-                self.pasta = dir;
-            }
+            self.escolher = Some(Alvo::PastaSaida);
         }
         let q = match self.opcoes.quality {
             Quality::High => "Alta",
@@ -343,12 +398,9 @@ impl Studio {
             .count();
         let s = if ativos || self.rodando {
             "Parar fila".to_owned()
-        } else if self.edicao.is_active()
-            || self
-                .itens
-                .iter()
-                .any(|i| i.link.is_some() && i.estado == Estado::Espera)
-        {
+        } else if self.itens.iter().any(|i| {
+            i.estado == Estado::Espera && (i.link.is_some() || self.edicao_de(i).is_some())
+        }) {
             format!("Iniciar fila ({n})")
         } else if n == 0 {
             "Converter".into()
@@ -369,6 +421,7 @@ impl Studio {
             if stop {
                 self.cancelar(true);
             } else {
+                self.so.clear();
                 self.rodando = true;
                 ui.ctx().request_repaint();
             }
@@ -412,6 +465,8 @@ impl Studio {
             y,
             if hover {
                 "Solte para adicionar"
+            } else if !crate::ambiente::recebe_arrastados() {
+                "Cole seus arquivos aqui"
             } else {
                 "Solte seus arquivos aqui"
             },
@@ -429,7 +484,11 @@ impl Studio {
                 &p,
                 x,
                 y + if compacta { 29. } else { 36. },
-                "Converta imagens, vídeos e áudios em lote.",
+                if crate::ambiente::recebe_arrastados() {
+                    "Converta imagens, vídeos e áudios em lote."
+                } else {
+                    "Copie no gerenciador de arquivos e use Ctrl+V."
+                },
                 fonte(15.),
                 cor(0xC1C8DF),
             );
@@ -455,7 +514,7 @@ impl Studio {
         )
         .clicked()
         {
-            self.escolher();
+            self.escolher = Some(Alvo::Fila);
         }
         let key = caixa(b.right() + 16., b.center().y - 13., 70., 26.);
         let _ = pequeno;
@@ -477,6 +536,15 @@ impl Studio {
         p.rect_filled(r, 14, if foco { cor(0x1B2030) } else { PAINEL });
         borda(&p, r, 14, if foco { cor(0x3E485F) } else { cor(0x252B3B) });
         let mini = Rect::from_center_size(pos2(l + 56., y), vec2(80., 50.));
+        let mini_resp = ui
+            .interact(mini, Id::new(("mini-previa", id)), Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand)
+            .on_hover_text("Abrir na prévia");
+        if mini_resp.clicked() && item.link.is_none() {
+            let ctx = ui.ctx().clone();
+            self.abrir_previa(&ctx, id);
+            return false;
+        }
         if let Some(img) = &item.mini {
             Image::new(img).corner_radius(8).paint_at(ui, mini);
         } else if item.tipo == MediaKind::Audio {
@@ -510,6 +578,10 @@ impl Studio {
             icone(&p, "iniciar", mini.center(), 14., TEXTO);
         }
         let x = l + r.width() * 0.423;
+        let (detalhes, passou) = match (&item.estado, &item.resultado) {
+            (Estado::Pronto(_), Some((linha, passou))) => (linha.as_str(), *passou),
+            _ => (item.detalhes.as_str(), false),
+        };
         curto(
             &p,
             l + 112.,
@@ -524,9 +596,9 @@ impl Studio {
             l + 112.,
             y + 13.,
             x - l - 125.,
-            &item.detalhes,
+            detalhes,
             fonte(13.),
-            APOIO,
+            if passou { AVISO } else { APOIO },
         );
         let origem = if item.link.is_some() {
             "URL".to_owned()
@@ -537,25 +609,58 @@ impl Studio {
                 .to_string_lossy()
                 .to_uppercase()
         };
-        texto(&p, x, y, &origem, forte(13.), APOIO);
-        icone(&p, "para", pos2(x + 64., y), 17., APOIO);
-        let edit = self.edicao.is_active()
-            && item.tipo == MediaKind::Video
-            && item.link.is_none()
-            && item.estado == Estado::Espera;
-        let destino = if edit {
-            "MP4".into()
-        } else {
-            item.formato.to_uppercase()
-        };
-        let editavel = item.estado == Estado::Espera && !edit && item.link.is_none();
-        let formato = seletor(
-            ui,
-            ("fmt", id),
-            caixa(x + 86., y - 18., 100., 36.),
-            &destino,
-            editavel,
-        );
+        // Download pronto: no lugar da conversão, que ele não tem, ficam
+        // os próximos passos.
+        let baixado = item.link.is_some() && matches!(item.estado, Estado::Pronto(_));
+        if !baixado {
+            texto(&p, x, y, &origem, forte(13.), APOIO);
+            icone(&p, "para", pos2(x + 64., y), 17., APOIO);
+        }
+        let video = item.tipo == MediaKind::Video;
+        let editavel = item.estado == Estado::Espera;
+        // Em espera, a linha conta o que vai entrar no arquivo.
+        let resumo = (editavel && item.link.is_none()).then(|| self.pedido_de(item).resumo());
+        let destino = resumo
+            .as_ref()
+            .map_or_else(|| item.formato.to_uppercase(), |r| r.formato.clone());
+        let pronta = item
+            .pronta
+            .filter(|_| self.edicao_de(item).is_none())
+            .map(|r| r.nome());
+        let formato = !baixado
+            && seletor(
+                ui,
+                ("fmt", id),
+                caixa(x + 86., y - 18., 100., 36.),
+                &destino,
+                editavel,
+            );
+        let mut usar = None;
+        if baixado {
+            let b = caixa(x - 6., y - 17., 98., 34.);
+            if botao(
+                ui,
+                ("converter", id),
+                b,
+                "",
+                "Converter",
+                Tipo::Normal,
+                true,
+            )
+            .on_hover_text("Põe o arquivo baixado na fila e abre as opções")
+            .clicked()
+            {
+                usar = Some(false);
+            }
+            let b = caixa(b.right() + 8., b.top(), 74., 34.);
+            if video
+                && botao(ui, ("editar", id), b, "", "Editar", Tipo::Normal, true)
+                    .on_hover_text("Editar rapidamente: corte, velocidade e som do arquivo baixado")
+                    .clicked()
+            {
+                usar = Some(true);
+            }
+        }
         let sx = x + if r.width() < 940. { 214. } else { 242. };
         let direita = d - 78.;
         let estado = item.estado.clone();
@@ -623,12 +728,35 @@ impl Studio {
             Estado::Pronto(path) => {
                 icone(&p, "ok", pos2(sx + 10., y), 20., OK);
                 texto(&p, sx + 28., y, "Concluído", forte(14.), OK);
+                if botao(
+                    ui,
+                    ("previa", id),
+                    acao.translate(vec2(-88., 0.)),
+                    "olho",
+                    "",
+                    Tipo::Leve,
+                    true,
+                )
+                .on_hover_text("Prévia do resultado")
+                .clicked()
+                {
+                    let ctx = ui.ctx().clone();
+                    self.abrir_previa(&ctx, id);
+                }
+                if botao(ui, ("reeditar", id), acao.translate(vec2(-44., 0.)), "voltar", "", Tipo::Leve, true)
+                    .on_hover_text("Editar e repetir — usa o arquivo original com os mesmos ajustes. Nada é apagado.")
+                    .clicked()
+                {
+                    self.reeditar(id);
+                }
                 if botao(ui, ("ok", id), acao, "abrir", "", Tipo::Leve, true)
                     .on_hover_text("Abrir pasta de saída")
                     .clicked()
                 {
                     if let Some(dir) = path.parent() {
-                        open_folder(dir);
+                        if let Err(e) = open_folder(dir) {
+                            self.aviso(e);
+                        }
                     } else {
                         self.aviso("Esta é uma demonstração. Adicione um arquivo real para abrir o resultado.");
                     }
@@ -636,18 +764,44 @@ impl Studio {
             }
             Estado::Espera => {
                 icone(&p, "tempo", pos2(sx + 10., y), 20., APOIO);
-                texto(
-                    &p,
-                    sx + 28.,
-                    y,
-                    if edit {
-                        "Edição pronta"
-                    } else {
-                        "Aguardando"
-                    },
-                    forte(14.),
-                    APOIO,
-                );
+                let editor = item.tipo == MediaKind::Video && item.link.is_none();
+                let resumo = resumo.filter(|r| pronta.is_some() || !r.vazio());
+                if let Some(resumo) = resumo {
+                    let nome = pronta.unwrap_or_else(|| resumo.titulo());
+                    let lista = resumo.lista();
+                    let fim = acao.left() - if editor { 50. } else { 6. };
+                    let w = fim - sx - 28.;
+                    let duas = !lista.is_empty() && lista != nome;
+                    let acima = if duas { 9. } else { 0. };
+                    curto(&p, sx + 28., y - acima, w, &nome, forte(14.), TEXTO);
+                    if duas {
+                        curto(&p, sx + 28., y + 10., w, &lista, fonte(12.5), APOIO);
+                    }
+                    ui.interact(
+                        caixa(sx, y - 20., fim - sx, 40.),
+                        Id::new(("resumo", id)),
+                        Sense::hover(),
+                    )
+                    .on_hover_text(resumo.completo());
+                } else {
+                    texto(&p, sx + 28., y, "Aguardando", forte(14.), APOIO);
+                }
+                if editor
+                    && botao(
+                        ui,
+                        ("editor", id),
+                        acao.translate(vec2(-44., 0.)),
+                        "curva",
+                        "",
+                        Tipo::Leve,
+                        true,
+                    )
+                    .on_hover_text("Editor rápido: curva de velocidade e corte deste vídeo")
+                    .clicked()
+                {
+                    let ctx = ui.ctx().clone();
+                    self.abrir_editor(&ctx, id);
+                }
                 remover = botao(ui, ("x", id), acao, "x", "", Tipo::Leve, true)
                     .on_hover_text("Remover da fila")
                     .clicked();
@@ -672,6 +826,12 @@ impl Studio {
                         self.aviso(e);
                     }
                 }
+                if botao(ui, ("reeditar-falha", id), acao.translate(vec2(-84., 0.)), "efeitos", "", Tipo::Leve, true)
+                    .on_hover_text("Editar e repetir — usa o arquivo original com os mesmos ajustes. Nada é apagado.")
+                    .clicked()
+                {
+                    self.reeditar(id);
+                }
                 if botao(
                     ui,
                     ("retry", id),
@@ -693,6 +853,10 @@ impl Studio {
         }
         if formato {
             self.abrir(Painel::Formato(id));
+        }
+        if let Some(editar) = usar {
+            let ctx = ui.ctx().clone();
+            self.usar_baixado(&ctx, id, editar);
         }
         remover
     }

@@ -1,0 +1,14 @@
+[package]
+name = "vertcraft-core"
+version = "0.4.3"
+edition = "2021"
+description = "Núcleo do VertCraft: conversão, efeitos, edição, preview, curva e atualização, sem interface gráfica"
+license = "MIT"
+authors = ["Bmsao", "FlawNesk"]
+
+[dependencies]
+tempfile = "3"
+# ureq enxuto: rustls com provider ring (sem compilar o aws-lc em C,
+# que custou +3,95 MiB e minutos de build no protótipo medido).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

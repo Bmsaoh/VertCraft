@@ -1,0 +1,15 @@
+#!/bin/sh
+# Abre o VertCraft com as bibliotecas do sistema. As de reserva, dentro do
+# AppImage, só entram para o que o sistema não tiver.
+AQUI="$(dirname "$(readlink -f "$0")")"
+# O programa devolve este valor aos motores (ffmpeg, yt-dlp) que ele abre.
+export VERTCRAFT_LD_ORIGINAL="${LD_LIBRARY_PATH:-}"
+instaladas="$(ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null)"
+for pasta in "$AQUI"/usr/reserva/*; do
+    [ -d "$pasta" ] || continue
+    # Só vale a de 64 bits: o lib32 do Steam tem o mesmo nome.
+    printf '%s\n' "$instaladas" | grep -q "${pasta##*/} .*x86-64" && continue
+    LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$pasta"
+done
+[ -n "${LD_LIBRARY_PATH:-}" ] && export LD_LIBRARY_PATH
+exec "$AQUI/usr/bin/vertcraft" "$@"

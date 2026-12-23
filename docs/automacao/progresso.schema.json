@@ -1,50 +1,146 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "VertCraft CLI v1 · evento em stderr",
-  "type": "object",
-  "properties": {
-    "v": {
-      "const": 1
-    },
-    "event": {
-      "const": "progress"
-    },
-    "command": {
-      "enum": [
-        "convert",
-        "download",
-        "effect",
-        "edit"
-      ]
-    },
-    "phase": {
-      "enum": [
-        "probe",
-        "download",
-        "encode",
-        "merge",
-        "publish"
-      ]
-    },
-    "fraction": {
-      "anyOf": [
-        {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
         },
-        {
-          "type": "null"
+        "event": {
+          "const": "progress"
+        },
+        "command": {
+          "enum": [
+            "convert",
+            "download",
+            "effect",
+            "edit"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "probe",
+            "download",
+            "encode",
+            "merge",
+            "publish"
+          ]
+        },
+        "fraction": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
-      ]
+      },
+      "required": [
+        "v",
+        "event",
+        "command",
+        "phase",
+        "fraction"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event": {
+          "const": "progress"
+        },
+        "command": {
+          "const": "batch"
+        },
+        "phase": {
+          "enum": [
+            "probe",
+            "download",
+            "encode",
+            "merge",
+            "publish"
+          ]
+        },
+        "fraction": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "job": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jobs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "v",
+        "event",
+        "command",
+        "phase",
+        "fraction",
+        "job",
+        "jobs"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event": {
+          "const": "job"
+        },
+        "command": {
+          "const": "batch"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "done",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "job": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jobs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "v",
+        "event",
+        "command",
+        "status",
+        "job",
+        "jobs"
+      ],
+      "additionalProperties": false
     }
-  },
-  "required": [
-    "v",
-    "event",
-    "command",
-    "phase",
-    "fraction"
-  ],
-  "additionalProperties": false
+  ]
 }

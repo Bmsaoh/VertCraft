@@ -9,7 +9,7 @@ tudo num app só, rápido e sem enrolação.
 ![Rust](https://img.shields.io/badge/Rust-000000?style=flat&logo=rust&logoColor=white)
 ![Windows 10/11](https://img.shields.io/badge/Windows_10%2F11-0078D6?style=flat&logo=windows&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.3.0-2dd4a8?style=flat)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.4.3-2dd4a8?style=flat)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green?style=flat)
 
 <img src="docs/screenshot.png" alt="Interface do VertCraft com a fila de conversão" width="820">
@@ -18,17 +18,70 @@ tudo num app só, rápido e sem enrolação.
 
 ---
 
-## Novidades da v0.3.0 Aurora
+## Novidades da v0.4.3
 
-- Interface nova Aurora: tema escuro verde-menta e violeta, fonte
-  Manrope, cartões e ícones desenhados, fila como protagonista e
-  cabeçalho que encolhe quando a fila enche.
-- Configurações persistentes (pasta de saída, qualidade, somente
-  áudio, remover metadados e pasta de motores opcional) e botão para
-  atualizar o yt-dlp na cópia da pasta do usuário.
-- Especificação de automação para agentes e integração em
-  [`docs/automacao/`](docs/automacao/README.md): contrato do core,
-  schemas JSON e códigos de saída. O CLI em si é o próximo passo.
+- **Edição e efeitos na mesma exportação**: velocidade, tom, corte e trilha junto com os efeitos, em qualquer formato, com limite de tamanho em MB.
+- **Avisos de modificações** na fila e no editor quando uma opção não vale para o formato escolhido.
+- Correções: som simples em M4A/MP4/MKV/MOV não trava mais, tamanho ímpar e SHITPOST ímpar exportam, psicodélico sem aleatoriedade, atraso de trilha respeitado e GIF/social aplicando efeitos de imagem.
+
+## Novidades da v0.4.2
+
+- **Receitas rápidas por arquivo**: até 10 MB, até 16 MB, vertical, GIF leve, só áudio, sem som, imagem leve, foto sem localização, áudio leve e volume nivelado, em "O que fazer", sem encher a tela principal.
+- **Tamanho antes e depois** na linha pronta da fila, com aviso se passar do limite pedido.
+- **Baixar apenas um trecho** de um link, com prévia, marcadores e campos de início/fim; inteiro segue o padrão.
+- **Converter e Editar** direto na linha do download concluído.
+- **Paridade para agentes**: receitas, trecho, inspeção, lote, progresso e cancelamento também na CLI e no MCP, pelo mesmo núcleo da janela.
+- Correções: cancelar download encerra o yt-dlp de verdade, limite de tamanho não faz arquivo pequeno crescer, prévia volta mesmo com abertura lenta e o MCP não deixa motor órfão ao fechar.
+
+## Novidades da v0.4.1
+
+Correções da prévia e do editor rápido:
+
+- **Pausar e continuar no ponto exato**, sem som sobrando depois da
+  pausa e sem desvio ao retomar; o som que sai é o relógio e a imagem
+  segue.
+- **Curva de velocidade ao vivo**: trocar a curva tocando não dá mais
+  silêncio, e a exportação usa o mesmo mapa de tempo da prévia, então
+  o arquivo sai igual ao que você ouviu.
+- **Editor rápido refeito**: gráfico maior, pontos com alvo de 44 px,
+  tira de quadros com alças de corte, forma de onda, balão com números
+  editáveis e desfazer por gesto. Cabe em janela de 900x600.
+- **Som da prévia no Arch/PipeWire**: fala direto com o
+  `pipewire-pulse`, sem depender do plugin ALSA.
+- **Atualização do portátil Windows** corrigida, ícone certo no menu
+  e na barra do Linux, e interruptores das Configurações salvos.
+
+## Novidades da v0.4.0 Aurora
+
+Uma update grande, tudo de uma vez:
+
+- **Prévia dentro do app**: reprodutor próprio para vídeo, áudio, GIF e
+  imagem (zoom e arrastar), com barra arrastável, volume e tela cheia.
+  Prévia leve até 854x480 por padrão, desligável nas Configurações.
+- **Editor rápido**: curva de velocidade que você ouve e vê enquanto
+  desenha, com o mesmo resultado na exportação. Clique cria o ponto,
+  arrastar molda, a lixeira do balão apaga. Tira de quadros, forma de
+  onda, modelos prontos, ajuste numérico, desfazer/refazer, tom normal
+  ou acompanhando a velocidade, e corte pelas alças da tira.
+- **Edição e efeitos na mesma exportação**: gráfico, corte, som trocado,
+  efeitos, limite de tamanho e formato saem juntos, sem comprimir duas
+  vezes. Antes de exportar, a fila e o editor mostram o que vai entrar.
+- **Editar e repetir**: qualquer item pronto ou que falhou volta com os
+  mesmos ajustes sobre o arquivo original, sem apagar o resultado.
+- **Atualização dentro do app**: avisa quando há versão nova, baixa,
+  confere o SHA-256, instala ali e reinicia — sem baixar na mão.
+  Desligável nas Configurações; pacotes de distro só avisam.
+- **CLI e MCP para agentes e outros softwares**: `vertcraft-cli` e
+  `vertcraft-mcp` (servidor MCP local por stdio) ao lado da GUI em
+  todos os pacotes, sobre o mesmo núcleo, com `--json`, `--dry-run`,
+  progresso e erros estruturados. Receitas prontas, trecho de link,
+  lote e, no MCP, tarefas em segundo plano com status e cancelamento.
+  Contrato em
+  [`docs/automacao/`](docs/automacao/README.md).
+- **Mais formatos e efeitos**: saída TIFF, AVIF e ICO (onde o motor
+  suporta), psicodélico progressivo que distorce tela e áudio cada vez
+  mais, cores girando simples, ampliar com qualidade (lanczos +
+  nitidez, sem inventar detalhe) e prévia sonora do tom.
 
 ## O que é
 
@@ -43,18 +96,18 @@ para dois motores consagrados rodando como processos separados:
 **ffmpeg** (conversão) e **yt-dlp** (download). Conversão funciona
 offline; só baixar por link e atualizar o yt-dlp precisam de internet.
 
-## Downloads (v0.3.0)
+## Downloads (v0.4.3)
 
 | Sistema | Arquivo | Para quem |
 |---|---|---|
-| Windows 10/11 | `vertcraft-v0.3.0-windows-instalador.exe` | Instala na pasta do usuário, com atalho no menu Iniciar e desinstalador. Motores embutidos. |
-| Windows 10/11 | `vertcraft-v0.3.0-windows-portatil.zip` | Portátil: extrair e abrir, sem instalar. Motores embutidos. |
-| Linux (qualquer distro) | `vertcraft-v0.3.0-x86_64.AppImage` | Universal: um arquivo só, roda nos desktops em geral. |
-| Linux (qualquer distro) | `vertcraft-v0.3.0-linux-portatil.tar.gz` | Portátil: extrair e executar, sem instalar. |
-| Debian, Ubuntu e derivados | `vertcraft_0.3.0_amd64.deb` | Pacote do sistema, com dependências declaradas. |
-| Fedora e derivados (RPM) | `vertcraft-0.3.0-1.x86_64.rpm` | Pacote do sistema, com dependências declaradas. |
-| Arch e derivados | `vertcraft-0.3.0-1-x86_64.pkg.tar.zst` | Pacote do sistema, com dependências declaradas. |
-| Linux x86_64 | `vertcraft-v0.3.0-linux-x86_64` | Só o binário, para quem prefere montar do seu jeito. |
+| Windows 10/11 | `vertcraft-v0.4.3-windows-instalador.exe` | Instala na pasta do usuário, com atalho no menu Iniciar e desinstalador. Motores embutidos. |
+| Windows 10/11 | `vertcraft-v0.4.3-windows-portatil.zip` | Portátil: extrair e abrir, sem instalar. Motores embutidos. |
+| Linux (qualquer distro) | `vertcraft-v0.4.3-x86_64.AppImage` | Universal: um arquivo só, roda nos desktops em geral. |
+| Linux (qualquer distro) | `vertcraft-v0.4.3-linux-portatil.tar.gz` | Portátil: extrair e executar, sem instalar. |
+| Debian, Ubuntu e derivados | `vertcraft_0.4.3_amd64.deb` | Pacote do sistema, com dependências declaradas. |
+| Fedora e derivados (RPM) | `vertcraft-0.4.3-1.x86_64.rpm` | Pacote do sistema, com dependências declaradas. |
+| Arch e derivados | `vertcraft-0.4.3-1-x86_64.pkg.tar.zst` | Pacote do sistema, com dependências declaradas. |
+| Linux x86_64 | `vertcraft-v0.4.3-linux-x86_64` | Só o binário, para quem prefere montar do seu jeito. |
 
 No Windows, os motores (ffmpeg/ffprobe e yt-dlp) já vêm embutidos nos
 dois pacotes. No Linux, eles vêm do sistema: os pacotes `.deb`, `.rpm`
@@ -68,7 +121,7 @@ avisa na tela e mostra o comando de instalação.
 <details>
 <summary><strong>Windows — instalador</strong></summary>
 
-1. Baixe `vertcraft-v0.3.0-windows-instalador.exe` e execute.
+1. Baixe `vertcraft-v0.4.3-windows-instalador.exe` e execute.
 2. Ele instala na pasta do seu usuário
    (`%LOCALAPPDATA%\Programs\VertCraft`), sem pedir administrador,
    cria atalho no menu Iniciar e na Área de Trabalho e registra o
@@ -83,7 +136,7 @@ avisa na tela e mostra o comando de instalação.
 <details>
 <summary><strong>Windows — portátil (zip)</strong></summary>
 
-1. Baixe `vertcraft-v0.3.0-windows-portatil.zip` e extraia inteiro
+1. Baixe `vertcraft-v0.4.3-windows-portatil.zip` e extraia inteiro
    numa pasta gravável (Área de Trabalho, Documentos etc.). Não rode
    de dentro do zip.
 2. Abra o `vertcraft.exe`. Não precisa instalar nada: ffmpeg, ffprobe
@@ -98,12 +151,13 @@ avisa na tela e mostra o comando de instalação.
 <summary><strong>Linux — AppImage (qualquer distro e desktop)</strong></summary>
 
 ```bash
-chmod +x vertcraft-v0.3.0-x86_64.AppImage
-./vertcraft-v0.3.0-x86_64.AppImage
+chmod +x vertcraft-v0.4.3-x86_64.AppImage
+./vertcraft-v0.4.3-x86_64.AppImage
 ```
 
-O AppImage traz o app, o ícone, o arquivo `.desktop` e as bibliotecas
-`libxkbcommon`/`libxkbcommon-x11`. As bibliotecas gráficas ligadas ao
+O AppImage traz o app, o ícone e o arquivo `.desktop`. As bibliotecas
+`libxkbcommon`, `libxkbcommon-x11` e `libasound` vão de reserva e só
+são usadas quando o sistema não tem as dele. As bibliotecas gráficas ligadas ao
 driver (OpenGL/EGL, X11, Wayland) e os motores ffmpeg/yt-dlp continuam
 sendo os do sistema, como é o padrão em AppImage. Para integrar ao
 menu de aplicativos, use o gerenciador de AppImages da sua distro
@@ -115,14 +169,14 @@ menu de aplicativos, use o gerenciador de AppImages da sua distro
 <summary><strong>Linux — portátil (tar.gz, sem instalar)</strong></summary>
 
 ```bash
-tar -xzf vertcraft-v0.3.0-linux-portatil.tar.gz
+tar -xzf vertcraft-v0.4.3-linux-portatil.tar.gz
 cd VertCraft
 ./vertcraft
 ```
 
-O `LEIA-ME.txt` dentro do pacote explica como, opcionalmente, colocar
-o atalho no menu de aplicativos. Motores e bibliotecas gráficas são
-os do sistema (veja [Requisitos](#requisitos)).
+`./criar-atalho.sh` põe o VertCraft no menu de aplicativos com o ícone
+certo (`--remover` desfaz). Motores e bibliotecas gráficas são os do
+sistema (veja [Requisitos](#requisitos)).
 
 </details>
 
@@ -130,7 +184,7 @@ os do sistema (veja [Requisitos](#requisitos)).
 <summary><strong>Debian, Ubuntu e derivados (.deb)</strong></summary>
 
 ```bash
-sudo apt install ./vertcraft_0.3.0_amd64.deb
+sudo apt install ./vertcraft_0.4.3_amd64.deb
 ```
 
 O `apt` resolve as dependências declaradas (ffmpeg, yt-dlp e
@@ -143,7 +197,7 @@ aplicativos ou com o comando `vertcraft`.
 <summary><strong>Fedora e derivados (.rpm)</strong></summary>
 
 ```bash
-sudo dnf install ./vertcraft-0.3.0-1.x86_64.rpm
+sudo dnf install ./vertcraft-0.4.3-1.x86_64.rpm
 ```
 
 As dependências usam os nomes de pacote do Fedora. Em outras distros
@@ -156,7 +210,7 @@ portátil.
 <summary><strong>Arch e derivados (.pkg.tar.zst)</strong></summary>
 
 ```bash
-sudo pacman -U vertcraft-0.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U vertcraft-0.4.3-1-x86_64.pkg.tar.zst
 ```
 
 O `pacman` resolve as dependências declaradas (ffmpeg, yt-dlp e
@@ -169,11 +223,16 @@ pasta `packaging/` do repositório.
 
 ### Converter
 
-Arraste os arquivos para a janela (ou use **Escolher arquivos** /
-Ctrl+O). O VertCraft detecta o tipo de cada item automaticamente e
+Arraste os arquivos para a janela, use **Adicionar arquivos** (Ctrl+O)
+ou copie no gerenciador de arquivos e cole com Ctrl+V. O VertCraft detecta o tipo de cada item automaticamente e
 você escolhe o formato de saída por item — ou aplica um formato para
 a fila inteira de uma vez.
 
+- **O que fazer**: clicar na saída de um item mostra primeiro o
+  objetivo, só com o que serve para aquele tipo: até 10 MB, até 16 MB,
+  vertical, GIF leve, só o áudio, sem som, imagem leve, volume nivelado.
+  Vale só para o arquivo escolhido; em **Formato**, para a fila inteira.
+  Quando termina, a linha mostra o tamanho antes e depois.
 - Presets de qualidade **Alta**, **Equilibrado** e **Leve** (arquivo
   menor), com opções avançadas: redimensionar imagem, altura do
   vídeo, FPS, largura do GIF e bitrate de áudio.
@@ -200,6 +259,12 @@ mesma pasta de saída. O botão **Atualizar yt-dlp** atualiza uma cópia
 na pasta do usuário (`%LOCALAPPDATA%\VertCraft` no Windows,
 `~/.local/share/vertcraft` no Linux), nunca na pasta do programa.
 
+**Apenas trecho** abre uma prévia pequena com dois marcadores e campos
+de início e fim, e baixa só aquela parte, sem refazer o vídeo. Quando a
+fonte não deixa pular para um ponto, o programa avisa antes que vai ler
+desde o começo e oferece baixar inteiro. Com o download pronto,
+**Converter** e **Editar** ficam na própria linha.
+
 ### Efeitos
 
 Na seção **Efeitos** da aba Converter, aplicados aos itens da fila:
@@ -212,8 +277,35 @@ Na seção **Efeitos** da aba Converter, aplicados aos itens da fila:
 - **SHITPOST**: destrói a qualidade de propósito, estilo meme. Quanto
   maior a intensidade, menor a resolução/fps/bitrate, mais artefato
   visível na imagem e áudio mais estourado. Em 0, fica desligado.
-- **Piorar qualidade** como controle separado, reduzir ruído, nitidez
-  e psicodélico simples (matiz girando).
+- **Piorar qualidade** como controle separado, reduzir ruído, nitidez,
+  cores girando e psicodélico progressivo.
+
+Vídeo com edição também recebe os efeitos. A linha dele na fila resume
+o que vai entrar, como **Edição + efeitos + até 10 MB**; passe o mouse
+para ver a lista completa. O resumo só cita o que o formato escolhido
+leva: em GIF, por exemplo, não aparecem efeitos de som.
+
+### Editor rápido (curva de velocidade)
+
+O botão **Editor rápido** abre o vídeo com a curva embaixo:
+
+<img src="docs/editor.png" alt="Editor rápido com a curva de velocidade" width="820">
+
+- **Clique** no gráfico cria um ponto e já deixa arrastar. Para cima
+  acelera (até 4x), para baixo freia (até 0,25x).
+- O ponto selecionado mostra um **balão** com velocidade e instante:
+  arraste ou digite os números, ou apague na lixeira. Delete e o botão
+  direito também apagam.
+- Os pontos grudam de leve em 1x e na agulha; **Shift** solta. A roda do
+  mouse amplia o tempo e **Ver tudo** volta.
+- As **alças** da tira de quadros cortam o começo e o fim.
+- Espaço toca e pausa, Ctrl+Z desfaz, Ctrl+Y refaz.
+
+Tudo toca na hora, e a exportação usa a mesma conta de tempo e o mesmo
+processamento de som da prévia. Os efeitos da fila entram na exportação,
+mas não na prévia: o topo do editor avisa quais são, em **Também entra**.
+
+O vídeo editado sai em MP4, ou no formato escolhido na linha dele.
 
 ### Edição rápida
 
@@ -222,7 +314,9 @@ de exportação separada — o resultado entra na mesma fila:
 
 - **Cortar** o vídeo informando início e fim em segundos. O corte
   rápido, sem reencode, é o padrão e encaixa no keyframe mais
-  próximo; o corte preciso, com reencode, é opcional.
+  próximo; o corte preciso, com reencode, é opcional. Com efeitos,
+  limite de tamanho ou outro formato, o vídeo é refeito e o corte
+  sai preciso.
 - **Mutar** o áudio com um botão.
 - **Trocar o áudio** por outro arquivo, com atraso de sincronia,
   volume e opção de manter o áudio original baixo por baixo.
@@ -231,14 +325,13 @@ de exportação separada — o resultado entra na mesma fila:
 
 | Entrada | Saídas |
 |---|---|
-| Imagem (PNG, JPG, WebP, BMP, GIF, TIFF, AVIF, ICO, HEIC/HEIF) | PNG, JPG, WebP, BMP, GIF |
+| Imagem (PNG, JPG, WebP, BMP, GIF, TIFF, AVIF, ICO, HEIC/HEIF) | PNG, JPG, WebP, BMP, GIF, TIFF, AVIF, ICO |
 | Vídeo (MP4, WebM, MKV, MOV) | MP4, WebM, MKV, MOV, GIF animado, MP3/M4A/WAV (extração de áudio) |
 | Áudio (MP3, WAV, FLAC, OGG, M4A) | MP3, WAV, FLAC, OGG, M4A |
 | GIF animado | MP4, WebM e os formatos de imagem acima |
 
-Precisão importante: TIFF, AVIF, ICO e HEIC/HEIF são aceitos **na
-entrada**; a **saída** nesses formatos ainda não existe. HEIC/HEIF de
-entrada depende de o ffmpeg suportar HEVC.
+HEIC/HEIF só existe na entrada e depende de o ffmpeg suportar HEVC. A
+saída em AVIF aparece quando o ffmpeg instalado tem um codificador AV1.
 
 ## Requisitos
 
@@ -255,33 +348,48 @@ executável e depois o PATH do sistema.
 
 A interface usa bibliotecas gráficas do sistema (X11/Wayland, OpenGL e
 xkbcommon). Num desktop Linux comum elas já estão instaladas, mas numa
-instalação mínima ou VM enxuta podem faltar — nesse caso o app nem
-abre e o terminal mostra um erro citando `libxkbcommon-x11`. Instale
-com:
+instalação mínima ou VM enxuta podem faltar. Nesse caso o VertCraft
+tenta o X11 e depois o vídeo por software e, se nada abrir, diz o
+motivo. Instale com:
 
 ```bash
 # Debian/Ubuntu
-sudo apt install libxkbcommon0 libxkbcommon-x11-0 libgl1 libwayland-client0
+sudo apt install libxkbcommon0 libxkbcommon-x11-0 libgl1 libegl1 \
+  libwayland-client0 libx11-xcb1 libxcursor1 libxi6
 
 # Arch
-sudo pacman -S libxkbcommon libxkbcommon-x11 mesa wayland
+sudo pacman -S --needed libxkbcommon libxkbcommon-x11 mesa wayland libx11 libxcursor libxi
 ```
 
-Os pacotes `.deb`, `.rpm` e Arch já declaram essas dependências; o
-AppImage embute a dupla `libxkbcommon`/`libxkbcommon-x11`.
+Os pacotes `.deb`, `.rpm` e Arch já declaram essas dependências.
+
+### Se algo não funcionar no Linux
+
+- **Prévia sem som**: o VertCraft fala direto com o PipeWire ou o
+  PulseAudio, e só depois tenta o ALSA. No PipeWire é preciso o serviço
+  `pipewire-pulse` (Arch: `sudo pacman -S pipewire-pulse`). Aberto pelo
+  terminal, o app escreve qual saída usou ou por que nenhuma abriu.
+- **O seletor de arquivos não abre**: instale o `xdg-desktop-portal` com
+  o módulo do seu ambiente (`-gtk`, `-kde`, `-gnome`, `-hyprland`), ou o
+  `zenity`.
+- **Arrastar arquivos no Wayland** ainda não funciona. Copie e cole com
+  Ctrl+V, ou abra com `VERTCRAFT_X11=1`.
+- **Janela com defeito de vídeo**: `LIBGL_ALWAYS_SOFTWARE=1 vertcraft`
+  testa sem a placa de vídeo.
 
 ## Limitações conhecidas
 
-- Saída de imagem em TIFF, AVIF e ICO ainda não existe (a entrada já
-  aceita).
-- O psicodélico completo, que distorce tela e áudio progressivamente,
-  e o upscale de verdade ficam para a v1.1. Hoje há o psicodélico
-  simples, de matiz girando.
+- Ampliar usa lanczos com nitidez: aumenta o tamanho, não inventa
+  detalhe.
+- A biblioteca de janelas ainda não recebe arquivos arrastados no
+  Wayland (cole com Ctrl+V).
 - Reverso de vídeo longo consome bastante memória.
 - No Linux, ffmpeg e yt-dlp ainda não vêm embutidos: são os do
   sistema. No Windows, já vêm nos pacotes.
 - Os executáveis ainda não são assinados digitalmente, então o
   SmartScreen do Windows avisa na primeira execução.
+- A prévia do trecho usa a rede: num vídeo curto, baixar inteiro pode
+  gastar menos. Alguns sites não tocam nela, e os tempos são digitados.
 - Download é um link por vez; playlist inteira, legenda embutida e
   aceleração por GPU ficam para depois.
 
@@ -295,16 +403,26 @@ AppImage embute a dupla `libxkbcommon`/`libxkbcommon-x11`.
       edição rápida (cortar, mutar, trocar áudio)
 - [x] Pacotes para Windows (instalador e portátil, motores embutidos)
       e Linux (AppImage, portátil, .deb, .rpm e Arch)
-- [ ] Saída de imagem em TIFF, AVIF e ICO
-- [ ] Prévia de pitch integrada e prévia tocando na edição rápida
-- [ ] Psicodélico progressivo completo e upscale (v1.1)
-- [ ] Núcleo reutilizável + CLI, para automação e uso por IA
+- [x] Saída de imagem em TIFF, AVIF e ICO
+- [x] Prévia de pitch integrada e prévia tocando na edição rápida
+- [x] Psicodélico progressivo e ampliar com qualidade
+- [x] Núcleo reutilizável + CLI e MCP, para automação e uso por IA
+- [x] Curva de velocidade ao vivo, igual à exportação
+- [x] Receitas, trecho de link, sonda e lote na CLI e no MCP, com o
+      mesmo resultado da interface
 - [ ] Histórico de conversões e downloads
+- [ ] Receitas personalizadas salvas, iguais na interface, na CLI e no MCP
+- [ ] Remover fundo de imagem, GIF e vídeo, com o motor baixado à parte
+      para não pesar no pacote
+- [ ] Skill oficial para agentes, sobre o contrato de `docs/automacao/`
+- [ ] Preparar material para FilmCraft, Remotion, HyperFrames, Premiere
+      e After Effects: formatos, nomes e pastas que cada um espera
 
 Fora da v1, no roteiro: extrair frame, renomear em lote, pasta
 vigiada, menu de contexto do sistema, legenda, juntar vídeos,
-transcrição, remover fundo e PDF. Editor com timeline também fica
-para depois — a ideia é praticidade, não virar um editor completo.
+transcrição e PDF. Editor com timeline também fica
+para depois. A ideia é um preparador de mídias leve, para pessoas e
+agentes, não virar um editor completo.
 
 ## Desenvolvimento
 
@@ -314,25 +432,34 @@ Pré-requisito: [Rust](https://rustup.rs) estável.
 git clone https://github.com/Bmsaoh/VertCraft.git
 cd VertCraft
 cargo run --release
-cargo test --release
+cargo test --release --workspace
 ```
 
-São 27 testes: unitários (detecção de tipo, montagem dos comandos do
-ffmpeg/yt-dlp, parse de progresso) e de conversão real com amostras
-sintéticas geradas na hora, incluindo cancelamento no meio da
-conversão.
+Os testes usam o ffmpeg do PATH com amostras geradas na hora: conversão
+real, prévia (pausar, continuar, buscar, ir até o fim), curva ao vivo
+comparada com a exportação, gestos no gráfico e a troca de versão do
+portátil. Em máquina sem placa de som, use `VERTCRAFT_SEM_SOM=1`. O
+teste que grava a própria saída de som do Windows roda só a pedido:
+
+```bash
+cargo test -p vertcraft som_da_placa -- --ignored --nocapture
+```
+
+No Linux, compilar pede também `libasound2-dev` (Debian/Ubuntu),
+`alsa-lib-devel` (Fedora) ou `alsa-lib` (Arch).
 
 Para gerar o binário de distribuição sem embutir caminhos da máquina
 de build:
 
 ```bash
 RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/vertcraft" \
-  cargo build --release
+  cargo build --release --locked --workspace
 ```
 
 A pasta `packaging/` guarda o arquivo `.desktop`, o `PKGBUILD` do
-Arch, o script do instalador Windows (NSIS) e o gerador da arte
-(ícone, banner e social preview em `assets/`).
+Arch, o script do instalador Windows (NSIS), o `AppRun` do AppImage, o
+atalho do portátil Linux e o gerador da arte (ícone, banner e social
+preview em `assets/`).
 
 ## Licença
 

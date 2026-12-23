@@ -10,7 +10,9 @@ umask 022
 VER="${1:?versao}"; OUT="${2:?dir-saida}"; ENGINES="${3:?dir-motores-windows}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WIN="${4:-$ROOT/target/x86_64-pc-windows-gnu/release/vertcraft.exe}"
-for f in "$WIN" "$ENGINES/ffmpeg.exe" "$ENGINES/ffprobe.exe" "$ENGINES/yt-dlp.exe" \
+WINCLI="$(dirname "$WIN")/vertcraft-cli.exe"
+WINMCP="$(dirname "$WIN")/vertcraft-mcp.exe"
+for f in "$WIN" "$WINCLI" "$WINMCP" "$ROOT/docs/automacao/AGENTS.md" "$ENGINES/ffmpeg.exe" "$ENGINES/ffprobe.exe" "$ENGINES/yt-dlp.exe" \
          "$ENGINES/LICENSE-ffmpeg.txt" "$ENGINES/README-ffmpeg.txt" \
          "$ENGINES/LICENSE-yt-dlp.txt" "$ROOT/LICENSE" \
          "$ROOT/assets/fonts/OFL.txt" "$ROOT/assets/vertcraft.ico" \
@@ -25,6 +27,9 @@ trap 'rm -rf "$STAGE"' EXIT
 
 mkdir -p "$STAGE/win/VertCraft"
 cp "$WIN" "$STAGE/win/VertCraft/vertcraft.exe"
+cp "$WINCLI" "$STAGE/win/VertCraft/vertcraft-cli.exe"
+cp "$WINMCP" "$STAGE/win/VertCraft/vertcraft-mcp.exe"
+cp "$ROOT/docs/automacao/AGENTS.md" "$STAGE/win/VertCraft/AGENTS.md"
 cp "$ENGINES"/ffmpeg.exe "$ENGINES"/ffprobe.exe "$ENGINES"/yt-dlp.exe \
    "$ENGINES"/LICENSE-ffmpeg.txt "$ENGINES"/README-ffmpeg.txt "$ENGINES"/LICENSE-yt-dlp.txt \
    "$STAGE/win/VertCraft/"
@@ -77,7 +82,7 @@ EOF
   echo
   echo "SHA-256 dos executáveis deste pacote"
   echo "------------------------------------"
-  (cd "$STAGE/win/VertCraft" && sha256sum vertcraft.exe ffmpeg.exe ffprobe.exe yt-dlp.exe)
+  (cd "$STAGE/win/VertCraft" && sha256sum vertcraft.exe vertcraft-cli.exe vertcraft-mcp.exe ffmpeg.exe ffprobe.exe yt-dlp.exe)
 } > "$STAGE/win/VertCraft/MOTORES.txt"
 (cd "$STAGE/win" && zip -qr "$OUT/vertcraft-v$VER-windows-portatil.zip" VertCraft)
 # O .nsi referencia ..\assets\vertcraft.ico a partir da pasta dele.

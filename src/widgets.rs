@@ -142,6 +142,75 @@ pub fn icone(p: &Painter, nome: &str, m: Pos2, tam: f32, c: Color32) {
                 Stroke::NONE,
             ));
         }
+        "pausa" => {
+            p.rect_filled(
+                caixa(
+                    m.x - 7. * escala,
+                    m.y - 8. * escala,
+                    5. * escala,
+                    16. * escala,
+                ),
+                1,
+                c,
+            );
+            p.rect_filled(
+                caixa(
+                    m.x + 2. * escala,
+                    m.y - 8. * escala,
+                    5. * escala,
+                    16. * escala,
+                ),
+                1,
+                c,
+            );
+        }
+        "cheia" => {
+            l(&[(3, 9), (3, 3), (9, 3)]);
+            l(&[(15, 3), (21, 3), (21, 9)]);
+            l(&[(21, 15), (21, 21), (15, 21)]);
+            l(&[(9, 21), (3, 21), (3, 15)]);
+        }
+        "som" | "mudo" => {
+            l(&[(3, 9), (3, 15), (7, 15), (12, 20), (12, 4), (7, 9), (3, 9)]);
+            if nome == "som" {
+                l(&[(15, 9), (17, 12), (15, 15)]);
+                l(&[(18, 5), (21, 9), (21, 15), (18, 19)]);
+            } else {
+                l(&[(16, 9), (22, 15)]);
+                l(&[(22, 9), (16, 15)]);
+            }
+        }
+        "desfazer" => {
+            l(&[(8, 4), (3, 9), (8, 14)]);
+            l(&[(3, 9), (15, 9), (19, 11), (20, 15), (18, 19), (13, 20)]);
+        }
+        "refazer" => {
+            l(&[(16, 4), (21, 9), (16, 14)]);
+            l(&[(21, 9), (9, 9), (5, 11), (4, 15), (6, 19), (11, 20)]);
+        }
+        "repetir" => {
+            l(&[(4, 11), (4, 8), (6, 6), (19, 6)]);
+            l(&[(15, 2), (19, 6), (15, 10)]);
+            l(&[(20, 13), (20, 16), (18, 18), (5, 18)]);
+            l(&[(9, 14), (5, 18), (9, 22)]);
+        }
+        "olho" => {
+            o(12., 12., 3.5);
+            l(&[
+                (2, 12),
+                (6, 5),
+                (18, 5),
+                (22, 12),
+                (18, 19),
+                (6, 19),
+                (2, 12),
+            ]);
+        }
+        "curva" => {
+            l(&[(2, 20), (8, 20), (12, 6), (16, 14), (22, 8)]);
+            o(12., 6., 2.2);
+            o(22., 8., 2.2);
+        }
         "parar" => {
             p.rect_filled(Rect::from_center_size(m, Vec2::splat(13.0 * escala)), 2, c);
         }
@@ -284,6 +353,59 @@ pub fn botao(
     texto(p, x + extra, r.center().y, label, f, tinta);
     resp
 }
+/// Seletor de duas opções. As duas ficam sempre à vista; a escolhida
+/// ganha fundo menta e texto escuro, sem adivinhar estado.
+pub fn alternador(ui: &mut Ui, id: &str, r: Rect, segunda: &mut bool, opcoes: [(&str, &str); 2]) {
+    let metade = r.width() / 2.0;
+    let lados = [
+        caixa(r.left(), r.top(), metade, r.height()),
+        caixa(r.left() + metade, r.top(), metade, r.height()),
+    ];
+    let respostas = [0, 1].map(|i| {
+        ui.interact(lados[i], ui.make_persistent_id((id, i)), Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand)
+            .on_hover_text(opcoes[i].1)
+    });
+    for (i, resp) in respostas.iter().enumerate() {
+        if resp.clicked() {
+            *segunda = i == 1;
+        }
+    }
+    let t = ui
+        .ctx()
+        .animate_bool_with_time(ui.make_persistent_id((id, "modo")), *segunda, 0.14);
+    let p = ui.painter();
+    p.rect_filled(r, 10, CAMPO);
+    borda(p, r, 10, BORDA);
+    let escolhida = caixa(
+        r.left() + 3.0 + (metade - 1.0) * t,
+        r.top() + 3.0,
+        metade - 5.0,
+        r.height() - 6.0,
+    );
+    p.rect_filled(escolhida, 8, MENTA);
+    for i in [0, 1] {
+        let ativa = *segunda == (i == 1);
+        let tinta = if ativa { TINTA } else { APOIO };
+        centro(p, lados[i], opcoes[i].0, forte(14.0), tinta);
+        if respostas[i].has_focus() {
+            borda(p, lados[i].shrink(2.0), 8, LILAS);
+        }
+    }
+}
+/// Vídeo ou áudio no download por link.
+pub fn seletor_video_audio(ui: &mut Ui, r: Rect, mp3: &mut bool) {
+    alternador(
+        ui,
+        "download",
+        r,
+        mp3,
+        [
+            ("Vídeo · MP4", "Baixar o vídeo em MP4"),
+            ("Áudio · MP3", "Baixar só o áudio em MP3"),
+        ],
+    );
+}
 pub fn chave(ui: &mut Ui, label: &str, valor: &mut bool) {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
     if resp.clicked() {
@@ -313,10 +435,12 @@ pub fn controle(
     passo: f64,
     sufixo: &str,
 ) {
-    let (r, resp) =
-        ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click_and_drag());
+    let (r, linha) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
     let a = r.left() + 150.0;
     let b = r.right() - 75.0;
+    // Só o trilho aceita o toque: clicar no nome ou no valor não muda nada.
+    let toque = Rect::from_x_y_ranges(a - 12.0..=b + 12.0, r.y_range());
+    let resp = ui.interact(toque, linha.id.with("trilho"), Sense::click_and_drag());
     if let Some(pos) = resp.interact_pointer_pos() {
         let t = ((pos.x - a) / (b - a)).clamp(0.0, 1.0) as f64;
         *v = (((min + t * (max - min)) / passo).round() * passo).clamp(min, max);
@@ -359,6 +483,32 @@ pub fn controle(
         MENTA,
     );
     resp.on_hover_cursor(CursorIcon::PointingHand);
+}
+/// Trilho arrastável de 0 a 1. Devolve a posição enquanto o dedo ou o
+/// mouse está nele.
+pub fn trilho(ui: &mut Ui, id: impl std::hash::Hash, r: Rect, fracao: f32) -> Option<f32> {
+    let id = ui.make_persistent_id(id);
+    let resp = ui
+        .interact(r, id, Sense::click_and_drag())
+        .on_hover_cursor(CursorIcon::PointingHand);
+    let ativo = resp.hovered() || resp.dragged() || resp.has_focus();
+    let raio = 5.0 + 2.5 * ui.ctx().animate_bool_with_time(id, ativo, 0.12);
+    let (a, b) = (r.left() + 8.0, r.right() - 8.0);
+    let nova = resp
+        .interact_pointer_pos()
+        .map(|pos| ((pos.x - a) / (b - a)).clamp(0.0, 1.0));
+    let x = a + (b - a) * nova.unwrap_or(fracao).clamp(0.0, 1.0);
+    let y = r.center().y;
+    let p = ui.painter();
+    p.rect_filled(caixa(a, y - 2.5, b - a, 5.0), 3, BORDA);
+    p.rect_filled(caixa(a, y - 2.5, x - a, 5.0), 3, MENTA);
+    p.circle_filled(pos2(x, y), raio, TEXTO);
+    nova
+}
+/// Nenhum campo de texto nem botão está com o teclado: os atalhos da
+/// tela podem agir sem roubar tecla de ninguém.
+pub fn teclado_livre(ui: &Ui) -> bool {
+    ui.memory(|m| m.focused().is_none())
 }
 pub fn acao_modal(ui: &mut Ui, rotulo: &str, ok: bool) -> bool {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 42.0), Sense::hover());

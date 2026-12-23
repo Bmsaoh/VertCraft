@@ -4,7 +4,7 @@
 ; Sem assinatura digital: o SmartScreen vai avisar na primeira execução.
 Unicode True
 !ifndef VERSION
-  !define VERSION "0.3.0"
+  !define VERSION "0.4.3"
 !endif
 !include "MUI2.nsh"
 
@@ -34,6 +34,9 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 Section "VertCraft" SecMain
   SetOutPath "$INSTDIR"
   File "VertCraft\vertcraft.exe"
+  File "VertCraft\vertcraft-cli.exe"
+  File "VertCraft\vertcraft-mcp.exe"
+  File "VertCraft\AGENTS.md"
   File "VertCraft\ffmpeg.exe"
   File "VertCraft\ffprobe.exe"
   File "VertCraft\yt-dlp.exe"
@@ -53,6 +56,8 @@ Section "VertCraft" SecMain
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VertCraft" \
     "Publisher" "Bmsao e FlawNesk"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VertCraft" \
+    "DisplayIcon" "$INSTDIR\vertcraft.exe,0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VertCraft" \
     "UninstallString" "$\"$INSTDIR\Desinstalar.exe$\""
   CreateDirectory "$SMPROGRAMS\VertCraft"
   CreateShortcut "$SMPROGRAMS\VertCraft\VertCraft.lnk" "$INSTDIR\vertcraft.exe" "" "$INSTDIR\vertcraft.exe" 0
@@ -66,6 +71,9 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\VertCraft"
   Delete "$DESKTOP\VertCraft.lnk"
   Delete "$INSTDIR\vertcraft.exe"
+  Delete "$INSTDIR\vertcraft-cli.exe"
+  Delete "$INSTDIR\vertcraft-mcp.exe"
+  Delete "$INSTDIR\AGENTS.md"
   Delete "$INSTDIR\ffmpeg.exe"
   Delete "$INSTDIR\ffprobe.exe"
   Delete "$INSTDIR\yt-dlp.exe"
