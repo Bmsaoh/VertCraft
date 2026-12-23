@@ -437,8 +437,10 @@ mod testes_junto {
             curva: Some(curva.clone()),
             ..Default::default()
         };
-        // A velocidade da fila, sozinha, já deixa a imagem até dois quadros
-        // atrás do som; o cano não pode somar nada a isso.
+        // Com velocidade na fila, o clarão passa por duas grades de
+        // quadros (a da curva e a da velocidade): até dois quadros de
+        // folga a 30 fps. Sem a grade explícita depois do setpts, o
+        // vsync do ffmpeg somava outro atraso, maior no motor do Ubuntu.
         for (formato, speed, folga) in [("mp4", 1.0, 0.034), ("mkv", 1.25, 0.067)] {
             let saida = pasta.path().join("junto").with_extension(formato);
             let opcoes = ConvertOptions {

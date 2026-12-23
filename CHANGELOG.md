@@ -1,5 +1,11 @@
 # Changelog
 
+## Não lançado
+
+- Correção: com velocidade na fila, a imagem não atrasa mais em relação
+  ao som conforme a versão do ffmpeg; a grade de quadros da origem é
+  fixada depois do ajuste de velocidade.
+
 ## v0.4.3
 
 - Edição e efeitos na mesma exportação: velocidade, tom, corte e trilha

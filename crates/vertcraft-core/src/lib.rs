@@ -822,6 +822,11 @@ fn filtros_de_imagem(kind: MediaKind, fmt: &str, opts: &ConvertOptions) -> Vec<S
     }
     if (opts.speed - 1.0).abs() > f64::EPSILON && kind == MediaKind::Video {
         filters.push(format!("setpts=PTS/{:.4}", opts.speed.clamp(0.25, 4.0)));
+        // Sem fixar a grade, o vsync padrão do ffmpeg escolhe os quadros
+        // com atraso de até dois quadros em relação ao som, e o atraso
+        // varia com a versão do motor. O filtro fps arredonda cada
+        // quadro para o instante mais próximo da grade da origem.
+        filters.push("fps=source_fps".into());
     }
     if opts.denoise {
         filters.push("hqdn3d".into());
@@ -2970,7 +2975,7 @@ mod tests {
             opts,
         ));
         let joined = video.join(" ");
-        assert!(joined.contains("setpts=PTS/2.0000"));
+        assert!(joined.contains("setpts=PTS/2.0000,fps=source_fps"));
         assert!(joined.contains("reverse"));
         assert!(joined.contains("areverse"));
         assert!(joined.contains("asetrate=48000*"));
