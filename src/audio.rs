@@ -535,8 +535,7 @@ fn tocar_por_player(
         return Err(format!("saiu com {status}"));
     }
     mudar(Situacao::Tocando(nome.to_string()));
-    let aberto = Instant::now();
-    let mut comeco = aberto;
+    let mut comeco = Instant::now();
     let mut escritos = 0u64;
     let mut bloco = [[0.0f32; 2]; 480];
     loop {
@@ -555,13 +554,22 @@ fn tocar_por_player(
                 .flat_map(|a| (((a * v).clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes())
                 .collect();
             if entrada.write_all(&bytes).is_err() {
-                // Morreu logo ao abrir: não serve, passa para o próximo.
-                if aberto.elapsed() < Duration::from_secs(2) {
+                // Morreu sem tocar nem um segundo: não serve, passa para
+                // o próximo. O critério é o áudio escrito, não o relógio:
+                // com o computador ocupado, perceber a saída pode demorar
+                // segundos mesmo quando o player nem abriu.
+                if escritos < TAXA as u64 {
                     return Err("parou logo ao abrir".into());
                 }
                 return Ok(Fim::Caiu);
             }
             escritos += bloco.len() as u64;
+        }
+        if let Ok(Some(status)) = player.0.try_wait() {
+            if escritos < TAXA as u64 {
+                return Err(format!("saiu com {status}"));
+            }
+            return Ok(Fim::Caiu);
         }
         match fim.recv_timeout(Duration::from_millis(5)) {
             Err(RecvTimeoutError::Timeout) => {}

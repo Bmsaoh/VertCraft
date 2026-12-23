@@ -9,7 +9,7 @@
 - Correções: som simples em M4A/MP4/MKV/MOV não trava mais, tamanho
   ímpar e SHITPOST ímpar exportam, psicodélico sem aleatoriedade,
   atraso de trilha respeitado e GIF/social aplicando efeitos de imagem.
-- 181 testes automatizados passando.
+- 182 testes automatizados passando.
 
 ## v0.4.2
 

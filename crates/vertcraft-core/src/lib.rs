@@ -1330,6 +1330,36 @@ where
     outcome
 }
 
+/// Remove o arquivo parcial de uma tarefa cancelada ou que falhou.
+///
+/// No Windows, `taskkill /T /F` pode retornar antes de o ffmpeg encerrar
+/// de fato e liberar o handle do arquivo; apagar na mesma hora falha com
+/// violação de compartilhamento e o parcial ficava para trás (foi o que
+/// derrubou o CI no Windows). Antivírus e indexador também seguram o
+/// arquivo por instantes. Por isso a remoção insiste por alguns segundos
+/// em vez de desistir na primeira tentativa.
+pub(crate) fn remover_parcial(arquivo: &Path) {
+    remover_com_paciencia(arquivo, Duration::from_secs(3), |caminho| {
+        std::fs::remove_file(caminho)
+    });
+}
+
+fn remover_com_paciencia(
+    arquivo: &Path,
+    paciencia: Duration,
+    mut remover: impl FnMut(&Path) -> std::io::Result<()>,
+) {
+    let limite = std::time::Instant::now() + paciencia;
+    loop {
+        match remover(arquivo) {
+            Ok(()) => return,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+            Err(_) if std::time::Instant::now() >= limite => return,
+            Err(_) => std::thread::sleep(Duration::from_millis(50)),
+        }
+    }
+}
+
 /// Converte um arquivo chamando o ffmpeg, reportando progresso 0.0–1.0.
 /// Imagens não têm duração: reporta 0 no início e 1 ao concluir.
 pub fn convert_file<F: FnMut(f32)>(
@@ -1396,7 +1426,7 @@ pub fn convert_file_with_options<F: FnMut(f32)>(
         JobOutcome::Done => on_progress(1.0),
         JobOutcome::Cancelled | JobOutcome::Failed(_) => {
             // Não deixa arquivo parcial para trás.
-            let _ = std::fs::remove_file(output);
+            remover_parcial(output);
         }
     }
     outcome
@@ -1906,7 +1936,7 @@ pub fn edit_video<F: FnMut(f32)>(
     match &outcome {
         JobOutcome::Done => on_progress(1.0),
         JobOutcome::Cancelled | JobOutcome::Failed(_) => {
-            let _ = std::fs::remove_file(output);
+            remover_parcial(output);
         }
     }
     outcome
@@ -2543,6 +2573,35 @@ mod tests {
         args.iter()
             .map(|a| a.to_string_lossy().into_owned())
             .collect()
+    }
+
+    /// Regressão do CI no Windows: o parcial ainda estava aberto pelo
+    /// processo encerrado na primeira tentativa de apagar. A remoção
+    /// precisa insistir até o arquivo liberar, não desistir de uma vez.
+    #[test]
+    fn remover_parcial_insiste_ate_o_arquivo_liberar() {
+        let dir =
+            std::env::temp_dir().join(format!("vertcraft-remover-parcial-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let parcial = dir.join("parcial.webm");
+        std::fs::write(&parcial, b"parcial").unwrap();
+
+        let mut tentativas = 0;
+        remover_com_paciencia(&parcial, Duration::from_secs(3), |caminho| {
+            tentativas += 1;
+            if tentativas < 4 {
+                Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied))
+            } else {
+                std::fs::remove_file(caminho)
+            }
+        });
+        assert_eq!(tentativas, 4);
+        assert!(!parcial.exists(), "parcial deveria ter sido removido");
+
+        // Arquivo que nem existe não trava nem demora.
+        remover_parcial(&parcial);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

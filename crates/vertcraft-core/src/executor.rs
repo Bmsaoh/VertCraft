@@ -263,7 +263,7 @@ fn converter_do_cano<F: FnMut(f32)>(
     if resultado == JobOutcome::Done {
         on_progress(1.0);
     } else {
-        let _ = std::fs::remove_file(saida);
+        remover_parcial(saida);
     }
     resultado
 }
